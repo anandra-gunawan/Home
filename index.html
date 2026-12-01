@@ -4,7 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Portal Aplikasi</title>
-<meta name="theme-color" content="#6366f1">
+<meta name="theme-color" content="#0f1115">
+<meta name="description" content="Portal daftar aplikasi web dalam satu halaman.">
+
+<!-- ===== PWA ===== -->
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Portal">
+
 <style>
   :root{
     --bg:#0f1115; --card:#1c2029; --border:#2a3040;
@@ -209,37 +219,8 @@
 
 <script>
 /* =========================================================
-   ⭐ PENGATURAN PWA (AGAR BISA DIINSTAL DI ANDROID)
+   ⭐ DAFTARKAN SERVICE WORKER
    ========================================================= */
-const pwaManifest = {
-  name:       "Portal Aplikasi",
-  short_name: "Portal",
-  start_url:  location.origin + location.pathname,
-  scope:      location.origin + location.pathname.replace(/[^/]*$/, ''),
-  display:    "standalone",
-  background_color: "#0f1115",
-  theme_color:      "#6366f1",
-  icons: [
-    { src: svgIconUrl(192), sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
-    { src: svgIconUrl(512), sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
-  ]
-};
-
-function svgIconUrl(size){
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}'>` +
-              `<rect width='${size}' height='${size}' rx='${size*0.18}' fill='#6366f1'/>` +
-              `<text x='50%' y='58%' font-size='${size*0.55}' text-anchor='middle' ` +
-              `dominant-baseline='middle'>🚀</text></svg>`;
-  return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
-}
-
-const manifestBlob = new Blob([JSON.stringify(pwaManifest)], { type: 'application/json' });
-const manifestLink = document.createElement('link');
-manifestLink.rel  = 'manifest';
-manifestLink.href = URL.createObjectURL(manifestBlob);
-document.head.appendChild(manifestLink);
-
-/* Daftarkan service worker */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js')
@@ -247,14 +228,18 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-/* Tombol Install otomatis */
+/* =========================================================
+   ⭐ TOMBOL INSTALL OTOMATIS
+   ========================================================= */
 let deferredPrompt = null;
 const installBtn = document.getElementById('installBtn');
+
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   deferredPrompt = e;
   installBtn.style.display = 'inline-flex';
 });
+
 installBtn.addEventListener('click', async () => {
   if (!deferredPrompt) return;
   deferredPrompt.prompt();
@@ -262,6 +247,7 @@ installBtn.addEventListener('click', async () => {
   if (outcome === 'accepted') installBtn.style.display = 'none';
   deferredPrompt = null;
 });
+
 window.addEventListener('appinstalled', () => {
   installBtn.style.display = 'none';
 });
@@ -281,15 +267,13 @@ window.addEventListener('appinstalled', () => {
      kategori  : untuk filter chip               (opsional, default "Umum")
    ========================================================= */
 const DAFTAR_APLIKASI = [
-
-    {
+  {
     nama:      'Rupa',
     url:       'https://anandra-gunawan.github.io/Rupa/',
     deskripsi: 'desain gravis yang sederhana',
     ikon:      '🎨',
-    kategori:  'editor'
+    kategori:  'Editor'
   },
-
   {
     nama:      'Aplikasi Kasir',
     url:       'https://example.com',
@@ -297,7 +281,6 @@ const DAFTAR_APLIKASI = [
     ikon:      '🛒',
     kategori:  'Keuangan'
   },
-
   {
     nama:      'Nota Elegan',
     url:       'https://anandra-gunawan.github.io/nota_elegan/',
@@ -305,7 +288,6 @@ const DAFTAR_APLIKASI = [
     ikon:      '📝',
     kategori:  'Gudang'
   },
-  
   {
     nama:      'calc',
     url:       'https://anandra-gunawan.github.io/Calc/',
@@ -313,29 +295,26 @@ const DAFTAR_APLIKASI = [
     ikon:      '🧮',
     kategori:  'Gudang'
   },
-  
- {
+  {
     nama:      'Kalkulatori',
     url:       'https://anandra-gunawan.github.io/kalkulatori/',
     deskripsi: 'hitung pengeluaran anda kedepan',
     ikon:      '🧐',
     kategori:  'Keuangan'
   },
-  
   {
     nama:      'Nota Barang',
     url:       'https://anandra-gunawan.github.io/nota_barang/',
     deskripsi: 'kalkulator barang anda dengan mudah',
     ikon:      '🛍️',
-    kategori:  'gudang'
+    kategori:  'Gudang'
   },
-
   {
     nama:      'Penggaris',
     url:       'https://anandra-gunawan.github.io/penggaris/',
     deskripsi: 'penggaris sederhana untuk hp',
     ikon:      '📏',
-    kategori:  'gudang'
+    kategori:  'Gudang'
   },
 
   /* ↕️ Tambahkan aplikasi baru di bawah sini */
@@ -346,19 +325,28 @@ const DAFTAR_APLIKASI = [
    ========================================================= */
 
 const THEME_KEY = 'portal_theme';
-let filter = { q:'', category:'Semua' };
+let filter = { q:'', category:'semua' };
+
+/* Helpers kategori — normalisasi case supaya "gudang" == "Gudang" */
+const catKey   = c => (c || 'Umum').trim().toLowerCase();
+const catLabel = c => {
+  const s = (c || 'Umum').trim();
+  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+};
 
 const apps = DAFTAR_APLIKASI
   .filter(a => a && a.nama && a.url)
-  .slice()
   .sort((a,b) => a.nama.localeCompare(b.nama, 'id', { sensitivity:'base' }));
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+/* Ikon: URL gambar atau emoji. Jika gambar gagal dimuat, fallback ke 🔗 */
 function iconHTML(icon){
   if(!icon) return '🔗';
-  if(/^(https?:\/\/|data:|\/)/i.test(icon)) return `<img src="${esc(icon)}" alt="">`;
+  if(/^(https?:\/\/|data:|\/)/i.test(icon)) {
+    return `<img src="${esc(icon)}" alt="" onerror="this.replaceWith('🔗')">`;
+  }
   return esc(icon);
 }
 
@@ -369,9 +357,14 @@ const counterEl   = document.getElementById('counter');
 const searchInput = document.getElementById('searchInput');
 
 function renderChips(){
-  const cats = ['Semua', ...new Set(apps.map(a => a.kategori || 'Umum'))];
-  chipsEl.innerHTML = cats.map(c =>
-    `<button class="chip ${filter.category===c?'active':''}" data-cat="${esc(c)}">${esc(c)}</button>`
+  const seen = new Map();      // key -> label
+  apps.forEach(a => {
+    const k = catKey(a.kategori);
+    if (!seen.has(k)) seen.set(k, catLabel(a.kategori));
+  });
+  const entries = [['semua', 'Semua'], ...seen.entries()];
+  chipsEl.innerHTML = entries.map(([k, label]) =>
+    `<button class="chip ${filter.category===k?'active':''}" data-cat="${esc(k)}">${esc(label)}</button>`
   ).join('');
 }
 
@@ -380,7 +373,7 @@ function render(){
   const list = apps.filter(a => {
     const hay = `${a.nama} ${a.deskripsi||''} ${a.kategori||''}`.toLowerCase();
     return (!q || hay.includes(q)) &&
-           (filter.category === 'Semua' || (a.kategori||'Umum') === filter.category);
+           (filter.category === 'semua' || catKey(a.kategori) === filter.category);
   });
 
   grid.innerHTML = list.map(a => `
@@ -390,7 +383,7 @@ function render(){
       <div class="info">
         <h3>${esc(a.nama)}</h3>
         <p>${esc(a.deskripsi || 'Tanpa deskripsi')}</p>
-        ${a.kategori ? `<span class="tag">${esc(a.kategori)}</span>` : ''}
+        ${a.kategori ? `<span class="tag">${esc(catLabel(a.kategori))}</span>` : ''}
       </div>
     </a>
   `).join('');
@@ -413,7 +406,7 @@ function applyTheme(t){
   themeBtn.textContent = t === 'dark' ? '🌙' : '☀️';
   localStorage.setItem(THEME_KEY, t);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if(meta) meta.content = t === 'dark' ? '#0f1115' : '#ffffff';
+  if(meta) meta.content = t === 'dark' ? '#0f1115' : '#f5f7fb';
 }
 applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
 themeBtn.onclick = () =>
@@ -446,7 +439,29 @@ document.addEventListener('keydown', e => {
   if(e.key === 'Escape') aboutOverlay.classList.remove('show');
 });
 
-/* Cek & jalankan pembaruan */
+/* Tunggu SW baru mencapai state "installed" (bukan cuma menunggu 600ms) */
+function waitForInstalled(reg){
+  return new Promise(resolve => {
+    // Sudah waiting? langsung kembalikan
+    if (reg.waiting) return resolve(reg.waiting);
+
+    // Sedang installing? tunggu sampai installed
+    const sw = reg.installing;
+    if (!sw) return resolve(null);
+
+    const onChange = () => {
+      if (sw.state === 'installed') {
+        sw.removeEventListener('statechange', onChange);
+        resolve(sw);
+      } else if (sw.state === 'redundant') {
+        sw.removeEventListener('statechange', onChange);
+        resolve(null);
+      }
+    };
+    sw.addEventListener('statechange', onChange);
+  });
+}
+
 updateBtn.addEventListener('click', async () => {
   updateBtn.disabled = true;
   const originalText = updateBtn.textContent;
@@ -455,7 +470,6 @@ updateBtn.addEventListener('click', async () => {
 
   try {
     if(!('serviceWorker' in navigator)){
-      // Browser tanpa SW — cukup reload
       setStatus('Memuat ulang...');
       location.reload();
       return;
@@ -466,26 +480,28 @@ updateBtn.addEventListener('click', async () => {
     if(reg){
       try { await reg.update(); } catch(_) { /* offline, abaikan */ }
 
-      // Beri waktu SW baru untuk masuk status waiting
-      let waiting = reg.waiting;
-      if(!waiting){
-        await new Promise(r => setTimeout(r, 600));
-        waiting = reg.waiting;
-      }
+      const waiting = await waitForInstalled(reg);
 
       if(waiting){
         setStatus('Pembaruan ditemukan — menerapkan...');
-        await new Promise(resolve => {
-          navigator.serviceWorker.addEventListener('controllerchange', resolve, { once:true });
-          waiting.postMessage('SKIP_WAITING');
+
+        // Tunggu controllerchange dengan timeout 5 dtk agar tidak hang
+        const changed = new Promise(resolve => {
+          const t = setTimeout(() => resolve('timeout'), 5000);
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            clearTimeout(t); resolve('ok');
+          }, { once:true });
         });
+
+        waiting.postMessage('SKIP_WAITING');
+        await changed;
+
         setStatus('Selesai, memuat ulang...');
         setTimeout(() => location.reload(), 200);
         return;
       }
     }
 
-    // Tidak ada SW baru → tetap reload supaya dapat versi fresh dari server
     setStatus('Sudah versi terbaru — memuat ulang...');
     setTimeout(() => location.reload(), 400);
 
