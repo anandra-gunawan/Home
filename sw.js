@@ -1,10 +1,14 @@
 /* =========================================================
    ⭐ Naikkan angka VERSION setiap kali rilis versi baru.
    ========================================================= */
-const VERSION       = '1.0.3';
+const VERSION       = '1.0.4';
 const CACHE         = 'portal-' + VERSION;
 const CACHE_PREFIX  = 'portal-';          // hanya cache milik app ini yang dibersihkan
-const ASSETS        = ['./index.html'];   // './' di-redirect → jangan didaftarkan
+const ASSETS        = [
+  './index.html',
+  './manifest.webmanifest',
+  './icon-192.png',
+  './icon-512.png'];   // './' di-redirect → jangan didaftarkan
 
 /* Install: simpan cache versi baru (TIDAK skipWaiting —
    biarkan menunggu sampai pengguna klik "Perbarui"). */
