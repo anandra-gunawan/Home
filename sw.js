@@ -4,12 +4,10 @@
 const VERSION       = '1.0.3';
 const CACHE         = 'portal-' + VERSION;
 const CACHE_PREFIX  = 'portal-';          // hanya cache milik app ini yang dibersihkan
-const ASSETS        = ['./', './index.html'];
+const ASSETS        = ['./index.html'];   // './' di-redirect → jangan didaftarkan
 
 /* Install: simpan cache versi baru (TIDAK skipWaiting —
-   biarkan menunggu sampai pengguna klik "Perbarui").
-   Catatan: kalau server me-redirect './' → './index.html',
-   cache.addAll bisa reject; log akan muncul di console. */
+   biarkan menunggu sampai pengguna klik "Perbarui"). */
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE)
